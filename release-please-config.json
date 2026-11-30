@@ -1,0 +1,17 @@
+{
+  "separate-pull-requests": false,
+  "changelog-sections": [
+    { "type": "feat", "section": "機能追加" },
+    { "type": "fix", "section": "修正" }
+  ],
+  "packages": {
+    "slack": {
+      "release-type": "maven",
+      "component": "slack"
+    },
+    "drop-notify": {
+      "release-type": "maven",
+      "component": "drop-notify"
+    }
+  }
+}

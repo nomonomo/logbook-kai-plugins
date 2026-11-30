@@ -1,0 +1,80 @@
+# 変わったプラグインだけ GitHub Release を作り、JAR を 1 つ添付する。
+# 版と CHANGELOG は release-please が Release PR で更新する。
+# GitHub Packages への deploy は行わない。
+
+name: Release Please
+
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  release-please:
+    name: Release Please
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      releases_created: ${{ steps.release.outputs.releases_created }}
+      paths_released: ${{ steps.release.outputs.paths_released }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: release
+        with:
+          # 既定ブランチが develop でも、リリースは main を見る。
+          target-branch: main
+
+  upload:
+    name: Upload JAR
+    needs: release-please
+    if: needs.release-please.outputs.releases_created == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # release-please-config.json の packages から、今回リリースされたパスだけが渡る。
+        module: ${{ fromJson(needs.release-please.outputs.paths_released) }}
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: 'false'
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          java-version: '25.0.5+8'
+          distribution: 'temurin'
+          server-id: github
+          server-username: GITHUB_ACTOR
+          server-password: GITHUB_TOKEN
+          cache: 'maven'
+      - name: Package module
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODULE: ${{ matrix.module }}
+        run: ./mvnw --batch-mode -pl "$MODULE" -am package -DskipTests
+      - name: Resolve tag
+        id: tag
+        env:
+          MODULE: ${{ matrix.module }}
+        run: |
+          VERSION=$(jq -r --arg p "$MODULE" '.[$p]' .release-please-manifest.json)
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+            echo "manifest に ${MODULE} の版がありません"
+            exit 1
+          fi
+          echo "tag=${MODULE}-v${VERSION}" >> "$GITHUB_OUTPUT"
+      - name: Upload JAR
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODULE: ${{ matrix.module }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release --repo "$GITHUB_REPOSITORY" upload "$TAG" "${MODULE}/target/${MODULE}.jar" --clobber

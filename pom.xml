@@ -1,0 +1,254 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>io.github.nomonomo.logbookkai</groupId>
+    <artifactId>logbook-kai-plugins</artifactId>
+    <!--
+        reactor の版。子が親を指すために使う。プラグインのリリース番号ではない。
+        各モジュールの version は release-please が更新する。ここは 1.0.0 のままにする。
+    -->
+    <version>1.0.0</version>
+    <packaging>pom</packaging>
+
+    <properties>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
+        <maven.compiler.release>25</maven.compiler.release>
+        <maven.compiler.fork>true</maven.compiler.fork>
+        <!-- 本体 logbook-kai の版。子は logbook を provided で参照する -->
+        <logbook.version>26.11.1</logbook.version>
+        <lombok.version>1.18.48</lombok.version>
+        <slf4j.version>2.0.20</slf4j.version>
+        <logback.version>1.6.8</logback.version>
+        <parsson.version>1.1.9</parsson.version>
+        <junit.version>6.1.3</junit.version>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>github</id>
+            <name>GitHub Packages</name>
+            <url>https://maven.pkg.github.com/nomonomo/logbook-kai</url>
+        </repository>
+    </repositories>
+
+    <!--
+        次のプラグインは兄弟ディレクトリを足し、ここに module を 1 行追加する。
+        release-please-config.json の packages にも同じパスを足す。
+    -->
+    <modules>
+        <module>drop-notify</module>
+        <module>slack</module>
+    </modules>
+
+    <licenses>
+        <license>
+            <name>The MIT License (MIT)</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+        </license>
+    </licenses>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.junit</groupId>
+                <artifactId>junit-bom</artifactId>
+                <version>${junit.version}</version>
+                <scope>import</scope>
+                <type>pom</type>
+            </dependency>
+            <dependency>
+                <groupId>logbook-kai</groupId>
+                <artifactId>logbook</artifactId>
+                <version>${logbook.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.eclipse.parsson</groupId>
+                <artifactId>jakarta.json</artifactId>
+                <version>${parsson.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>ch.qos.logback</groupId>
+                <artifactId>logback-classic</artifactId>
+                <version>${logback.version}</version>
+                <scope>provided</scope>
+            </dependency>
+            <dependency>
+                <groupId>org.projectlombok</groupId>
+                <artifactId>lombok</artifactId>
+                <version>${lombok.version}</version>
+                <scope>provided</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <!--
+            航海日誌は plugins ディレクトリのファイルをすべて読む。
+            ファイル名に版を入れると、古い JAR と新しい JAR が両方読み込まれる。
+            成果物は artifactId だけにする。版はマニフェストの Implementation-Version で見る。
+        -->
+        <finalName>${project.artifactId}</finalName>
+        <!--
+            resources を書くと既定の src/main/resources が置き換わる。
+            SPI 用の既定ディレクトリは残し、ルートの LICENSE を各 JAR の META-INF へ入れる。
+        -->
+        <resources>
+            <resource>
+                <directory>${project.basedir}/src/main/resources</directory>
+            </resource>
+            <resource>
+                <directory>${maven.multiModuleProjectDirectory}</directory>
+                <includes>
+                    <include>LICENSE</include>
+                </includes>
+                <targetPath>META-INF</targetPath>
+            </resource>
+        </resources>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>3.16.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>3.5.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>3.6.1</version>
+                </plugin>
+                <plugin>
+                    <groupId>com.diffplug.spotless</groupId>
+                    <artifactId>spotless-maven-plugin</artifactId>
+                    <version>3.11.0</version>
+                    <configuration>
+                        <java>
+                            <eclipse>
+                                <!-- 4.41 は Java 25 を解析できる Eclipse JDT。Spotless 3.11 の既定でもある -->
+                                <version>4.41</version>
+                                <file>${maven.multiModuleProjectDirectory}/config/eclipse-formatter.xml</file>
+                            </eclipse>
+                            <!--
+                                空行で区切る。javafx と javax は java より前。
+                                前方一致で java に吸われないため。| では結合しない。
+                                空の要素がその他。\# が static import。
+                            -->
+                            <importOrder>
+                                <order>\#,javafx,javax,java,jakarta,org,tools,logbook,,lombok</order>
+                            </importOrder>
+                            <removeUnusedImports/>
+                            <forbidWildcardImports/>
+                            <!-- import module は spotlessApply では個別 import に展開できない -->
+                            <forbidModuleImports/>
+                        </java>
+                        <formats>
+                            <format>
+                                <includes>
+                                    <include>pom.xml</include>
+                                    <include>*.md</include>
+                                    <include>**/*.md</include>
+                                    <include>**/META-INF/services/**</include>
+                                </includes>
+                                <excludes>
+                                    <exclude>**/target/**</exclude>
+                                </excludes>
+                                <trimTrailingWhitespace/>
+                                <endWithNewline/>
+                            </format>
+                        </formats>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>spotless-check</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-checkstyle-plugin</artifactId>
+                    <version>3.6.0</version>
+                    <dependencies>
+                        <!--
+                            プラグイン 3.6.0 の遅れはサイト生成（Doxia）待ち。
+                            同梱の Checkstyle 9.3 は Java 25 を解析できないので、解析器はここで上書きする。
+                        -->
+                        <dependency>
+                            <groupId>com.puppycrawl.tools</groupId>
+                            <artifactId>checkstyle</artifactId>
+                            <version>14.5.0</version>
+                        </dependency>
+                    </dependencies>
+                    <configuration>
+                        <configLocation>${maven.multiModuleProjectDirectory}/config/checkstyle/checkstyle.xml</configLocation>
+                        <includeTestSourceDirectory>true</includeTestSourceDirectory>
+                        <consoleOutput>true</consoleOutput>
+                        <failsOnError>true</failsOnError>
+                        <linkXRef>false</linkXRef>
+                    </configuration>
+                    <executions>
+                        <execution>
+                            <id>checkstyle</id>
+                            <phase>verify</phase>
+                            <goals>
+                                <goal>check</goal>
+                            </goals>
+                        </execution>
+                    </executions>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                    <!--
+                        fork 時の javac は標準出力がパイプになる。Windows ではコンソール以外の
+                        出力エンコーディングが native.encoding（日本語環境では MS932）になり、
+                        Maven が UTF-8 で読むと診断メッセージが文字化けする。
+                        -J は fork=true のときだけ javac の JVM に渡る。
+                    -->
+                    <compilerArgs>
+                        <arg>-J-Dstdout.encoding=UTF-8</arg>
+                        <arg>-J-Dstderr.encoding=UTF-8</arg>
+                    </compilerArgs>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>com.diffplug.spotless</groupId>
+                <artifactId>spotless-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-checkstyle-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+</project>

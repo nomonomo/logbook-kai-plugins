@@ -1,0 +1,56 @@
+# Maven でビルドとテストを実行し、JAR を成果物として保存する。
+# GitHub Packages への deploy は行わない。
+
+name: Maven Package
+
+on:
+  push:
+    paths-ignore:
+      - '**.md'
+  pull_request:
+    paths-ignore:
+      - '**.md'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  build:
+    name: Build
+    # 同一リポジトリの push と pull request だけ実行する。
+    # head.repo.fork はリポジトリ自体が fork だと常に true になるため使わない。
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        persist-credentials: 'false'
+    - name: Set up JDK
+      uses: actions/setup-java@v6
+      with:
+        java-version: '25.0.5+8'
+        distribution: 'temurin'
+        server-id: github
+        server-username: GITHUB_ACTOR
+        server-password: GITHUB_TOKEN
+        cache: 'maven'
+    - name: Build with Maven
+      run: ./mvnw --batch-mode verify
+      env:
+        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v7
+      with:
+        name: plugins
+        path: |
+          drop-notify/target/drop-notify.jar
+          slack/target/slack.jar
+        compression-level: 0
+        if-no-files-found: error
