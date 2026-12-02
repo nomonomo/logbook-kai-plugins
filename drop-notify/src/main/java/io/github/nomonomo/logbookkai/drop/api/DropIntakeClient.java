@@ -25,7 +25,7 @@ public final class DropIntakeClient {
     /**
      * 名前が解決しない受付先です。本番の受付先は https://api.kanlog.info/drop です。
      */
-    private static final URI ENDPOINT = URI.create("https://api.kanlog.info.invalid/drop");
+    private static final URI ENDPOINT = URI.create("https://api.kanlog.info/drop");
 
     private static final int NO_CONTENT = 204;
 
