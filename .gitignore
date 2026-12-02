@@ -1,0 +1,13 @@
+target/
+
+# 本体の logback.xml と送信結果ログが、作業ディレクトリの logs/ へ書く
+logs/
+
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+
+.DS_Store
+hs_err_pid*
