@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1](https://github.com/nomonomo/logbook-kai-plugins/compare/drop-notify-v1.0.0...drop-notify-v1.0.1) (2026-12-08)
+
+
+### 修正
+
+* 通知機能のない航海日誌ではプラグイン設定を開かずエラーを表示する ([79bbaac](https://github.com/nomonomo/logbook-kai-plugins/commit/79bbaac797bc3af7aa9d9651429e150b16dd88de))
+* 通知機能のない航海日誌ではプラグイン設定を開かずエラーを表示する ([f7003bc](https://github.com/nomonomo/logbook-kai-plugins/commit/f7003bc13164f9ad2e078ab47cd517207d3ba16d))
+
 ## 1.0.0 (2026-12-02)
 
 
