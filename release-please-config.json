@@ -1,5 +1,6 @@
 {
   "separate-pull-requests": false,
+  "skip-snapshot": true,
   "changelog-sections": [
     { "type": "feat", "section": "機能追加" },
     { "type": "fix", "section": "修正" }
